@@ -38,6 +38,8 @@ def normalize(s, rundir, folder):
     s = re.sub(r"(?m)^(ok|FAIL)\s+(\S+)\s+(\(cached\)|\d+\.\d+s)", r"\1 \2 N.NNs", s)
     s = re.sub(r"\(\d+\.\d+s\)", "(N.NNs)", s)
     s = re.sub(r"bash: line \d+: ", "bash: ", s)
+    # error messages quote names with ‘ ’ or ' ' depending on the machine's language settings
+    s = s.replace("\u2018", "'").replace("\u2019", "'")
     # Go prints these while it fetches a newer Go version or a module the first time: not part of your output
     s = re.sub(r"(?m)^go: (downloading|finding module|found) .*\n", "", s)
     return s
@@ -198,7 +200,7 @@ def main(argv):
         print("  python3 checker/check.py hello_world")
         return 0
     env = dict(os.environ)
-    env.update({"GOFLAGS": "-count=1", "TERM": "dumb", "NO_COLOR": "1"})
+    env.update({"GOFLAGS": "-count=1", "TERM": "dumb", "NO_COLOR": "1", "LC_ALL": "C.UTF-8"})
     failed = 0
     rows = []
     ok_tasks = {}
