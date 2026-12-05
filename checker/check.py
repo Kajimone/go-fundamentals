@@ -38,6 +38,8 @@ def normalize(s, rundir, folder):
     s = re.sub(r"(?m)^(ok|FAIL)\s+(\S+)\s+(\(cached\)|\d+\.\d+s)", r"\1 \2 N.NNs", s)
     s = re.sub(r"\(\d+\.\d+s\)", "(N.NNs)", s)
     s = re.sub(r"bash: line \d+: ", "bash: ", s)
+    # Go prints these while it fetches a newer Go version or a module the first time: not part of your output
+    s = re.sub(r"(?m)^go: (downloading|finding module|found) .*\n", "", s)
     return s
 
 
@@ -213,6 +215,10 @@ def main(argv):
                     shutil.rmtree(gp, ignore_errors=True)
                 elif os.path.lexists(gp):
                     os.remove(gp)
+            if os.path.exists(os.path.join(work, "go.mod")):
+                # fetch the Go version your go.mod asks for, and its modules, before anything is compared
+                subprocess.run("go version && go mod download", shell=True, cwd=work, env=env,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
             counts = {"ok": 0, "fail": 0, "todo": 0, "manual": 0}
             for t in page["tasks"]:
                 label = f"{t['n']}. {t['title']}" + (" (advanced)" if t.get("adv") else "")
